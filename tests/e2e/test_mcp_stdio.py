@@ -5,15 +5,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.mcp_smoke import smoke
+from scripts.mcp_smoke import FAILURES, SAMPLES, smoke
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_official_client_discovery_schema_success_errors():
     result = asyncio.run(smoke(verbose=False))
-    assert result["discovered"] == result["successful_calls"] == 8
-    assert result["expected_errors"] == 9
+    assert result["discovered"] == result["successful_calls"] == len(SAMPLES) == 16
+    assert result["expected_errors"] == len(FAILURES) == 19
 
 
 def test_stdout_contains_only_protocol_json():
@@ -58,7 +58,7 @@ def test_stdout_contains_only_protocol_json():
         assert "serverInfo" in receive(1)["result"]
         send({"jsonrpc": "2.0", "method": "notifications/initialized"})
         send({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-        assert len(receive(2)["result"]["tools"]) == 8
+        assert len(receive(2)["result"]["tools"]) == len(SAMPLES)
         send(
             {
                 "jsonrpc": "2.0",

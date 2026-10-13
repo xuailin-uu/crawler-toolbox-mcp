@@ -1,0 +1,26 @@
+from backend.src.core.errors import ToolboxError
+from backend.src.services import regular, temporal
+from backend.src.services.formatting import format_offline
+from backend.src.utils.bounds import check_request, utf8_size
+
+SERVICES = {
+    "time_now": temporal.time_now,
+    "timestamp_to_datetime": temporal.timestamp_to_datetime,
+    "datetime_to_timestamp": temporal.datetime_to_timestamp,
+    "convert_timezone": temporal.convert_timezone,
+    "time_difference": temporal.time_difference,
+    "regex_templates": regular.regex_templates,
+    "regex_match": regular.regex_match,
+    "regex_replace": regular.regex_replace,
+}
+
+
+def process_offline(operation, request, limits):
+    check_request(request, limits)
+    service = SERVICES.get(operation)
+    if service is None:
+        return format_offline(operation, request, limits)
+    result = service(request, limits)
+    if utf8_size(result.model_dump_json()) > limits.max_output_bytes:
+        raise ToolboxError("OUTPUT_LIMIT", "完整结构化结果超过输出字节上限。")
+    return result

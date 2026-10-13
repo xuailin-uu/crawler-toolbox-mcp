@@ -13,6 +13,9 @@ ErrorCode = Literal[
     "BUSY",
     "RESOURCE_LIMIT",
     "INTERNAL_ERROR",
+    "AMBIGUOUS_TIME",
+    "NONEXISTENT_TIME",
+    "PRECISION_LOSS",
 ]
 
 

@@ -60,6 +60,7 @@ def http_server(tmp_path_factory):
         assert probe.connect_ex(("127.0.0.1", port)) != 0, "Test port still accepting connections"
     assert "private-http-marker" not in log_path.read_text()
     assert "private-validation-marker" not in log_path.read_text()
+    assert "private-regex-marker" not in log_path.read_text()
 
 
 def test_independent_http_client_discovers_and_calls_all_tools(http_server):
@@ -71,6 +72,7 @@ def test_independent_http_client_discovers_and_calls_all_tools(http_server):
                 assert listed.nextCursor is None
                 tools = {tool.name: tool for tool in listed.tools}
                 assert set(tools) == set(SAMPLES)
+                assert tools["time_now"].annotations.idempotentHint is False
                 assert get_session_id() is None  # Explicit stateless HTTP; no retained session IDs.
                 for name, sample in SAMPLES.items():
                     result = await client.call_tool(name, {"request": sample})
@@ -82,6 +84,7 @@ def test_independent_http_client_discovers_and_calls_all_tools(http_server):
                     result = await client.call_tool(name, {"request": sample})
                     assert result.isError
                     assert code in result.content[0].text
+                    assert "private-regex-marker" not in result.content[0].text
                 result = await client.call_tool(
                     "format_text", {"request": {"text": "private-http-marker"}}
                 )

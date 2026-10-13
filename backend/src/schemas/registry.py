@@ -1,10 +1,27 @@
 from backend.src.schemas.formatting import (
     CookiesInput,
+    FormatResult,
     HeadersInput,
     IndentedInput,
     JsonInput,
     TextInput,
     UrlInput,
+)
+from backend.src.schemas.regular import (
+    RegexInput,
+    RegexResult,
+    ReplaceInput,
+    TemplatesInput,
+    TemplatesResult,
+)
+from backend.src.schemas.temporal import (
+    DateTimestampInput,
+    DifferenceInput,
+    DifferenceResult,
+    NowInput,
+    TimeResult,
+    TimestampInput,
+    TimezoneInput,
 )
 
 INPUT_MODELS = {
@@ -16,4 +33,26 @@ INPUT_MODELS = {
     "format_text": TextInput,
     "format_javascript": IndentedInput,
     "format_html": IndentedInput,
+    "time_now": NowInput,
+    "timestamp_to_datetime": TimestampInput,
+    "datetime_to_timestamp": DateTimestampInput,
+    "convert_timezone": TimezoneInput,
+    "time_difference": DifferenceInput,
+    "regex_templates": TemplatesInput,
+    "regex_match": RegexInput,
+    "regex_replace": ReplaceInput,
 }
+
+OUTPUT_MODELS = {name: FormatResult for name in INPUT_MODELS if name.startswith("format_")}
+OUTPUT_MODELS.update(
+    {
+        "time_now": TimeResult,
+        "timestamp_to_datetime": TimeResult,
+        "datetime_to_timestamp": TimeResult,
+        "convert_timezone": TimeResult,
+        "time_difference": DifferenceResult,
+        "regex_templates": TemplatesResult,
+        "regex_match": RegexResult,
+        "regex_replace": RegexResult,
+    }
+)

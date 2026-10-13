@@ -18,21 +18,21 @@ def main():
     resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + 1))
     try:
         # Import after installing OS limits; input never determines the imported module.
-        from backend.src.services.formatting import format_offline
+        from backend.src.services.processing import process_offline
 
         operation = payload["operation"]
         schema = INPUT_MODELS.get(operation)
         if schema is None:
-            raise ToolboxError("UNSUPPORTED_INPUT", "未知格式化操作。")
+            raise ToolboxError("UNSUPPORTED_INPUT", "未知工具操作。")
         request = schema.model_validate(payload["request"])
-        result = format_offline(operation, request, limits)
+        result = process_offline(operation, request, limits)
         response = {"result": result.model_dump(mode="json")}
     except ToolboxError as error:
         response = {"error": {"code": error.code, "message": error.message}}
     except MemoryError:
         response = {"error": {"code": "RESOURCE_LIMIT", "message": "工作进程内存上限。"}}
     except Exception:
-        response = {"error": {"code": "INTERNAL_ERROR", "message": "内部格式化失败。"}}
+        response = {"error": {"code": "INTERNAL_ERROR", "message": "内部工具执行失败。"}}
     sys.stdout.write(json.dumps(response, ensure_ascii=True))
 
 

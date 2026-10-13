@@ -8,8 +8,7 @@ from backend.src.api.validation import SafeValidationMiddleware
 from backend.src.core.config import Limits, load_limits
 from backend.src.core.errors import ToolboxError
 from backend.src.core.execution import FormattingRunner
-from backend.src.schemas.formatting import FormatResult
-from backend.src.schemas.registry import INPUT_MODELS
+from backend.src.schemas.registry import INPUT_MODELS, OUTPUT_MODELS
 
 DESCRIPTIONS = {
     "format_json": "离线 JSON 排版/压缩；拒绝重复键及非 JSON 常量，保留数字字面量和键顺序。",
@@ -24,6 +23,25 @@ DESCRIPTIONS = {
     "format_text": "规范化换行为 LF/CRLF；仅显式启用时删除行尾空白，保留行顺序和空行。",
     "format_javascript": "仅 JavaScript 排版，不执行/解包或验证语法；保留转义，结果附复核告警。",
     "format_html": "保守 HTML 排版；标签须显式配对，混合文本及空白敏感子树保持原样，不修复 HTML。",
+    "time_now": "当前时间；显式单位，默认 UTC；默认 floor，返回完整纳秒时间点及余数。",
+    "timestamp_to_datetime": "整数时间戳转日期；显式秒/毫秒/微秒/纳秒，默认 UTC，保留纳秒余数。",
+    "datetime_to_timestamp": (
+        "严格日期转时间戳；无偏移须指定 IANA 时区，重复时间须选 fold，精度不足默认拒绝。"
+    ),
+    "convert_timezone": (
+        "同一时间点转 IANA 时区；无偏移须指定源时区，拒绝不存在时间及未选择的重复时间。"
+    ),
+    "time_difference": (
+        "计算 end-start 的实际时间差；显式单位，默认拒绝精度损失，不计算日历月份差。"
+    ),
+    "regex_templates": "返回10种常见正则表达式、样本与语法范围；不保证业务有效性。",
+    "regex_match": (
+        "输入表达式或模板和文本；VERSION0 正向 search/fullmatch/finditer，"
+        "返回位置、组和捕获历史；有引擎超时及限额。"
+    ),
+    "regex_replace": (
+        "正则字面量替换；不展开组引用、不执行回调；VERSION0 正向匹配，超时或超限拒绝全部结果。"
+    ),
 }
 
 
@@ -35,7 +53,7 @@ def _adapter(operation, schema, runner):
             raise ToolError(str(error)) from None
 
     # Types come only from our registry, never from caller text. FastMCP derives stable schemas.
-    invoke.__annotations__ = {"request": schema, "return": FormatResult}
+    invoke.__annotations__ = {"request": schema, "return": OUTPUT_MODELS[operation]}
     return invoke
 
 
@@ -50,7 +68,7 @@ def create_server(limits: Limits | None = None) -> FastMCP:
         mask_error_details=True,
         tasks=False,
         middleware=[SafeValidationMiddleware()],
-        instructions="仅处理调用者提供的离线文本；不发送请求、不读取引用文件、不执行输入代码。"
+        instructions="提供离线文本与时间工具；不发送请求、不读取引用文件、不执行输入代码。"
         f"当前上限：输入{limits.max_input_bytes}字节，结果{limits.max_output_bytes}字节，"
         f"嵌套{limits.max_depth}层，节点{limits.max_nodes}，条目{limits.max_items}，"
         f"计算{limits.timeout_seconds}秒，并发{limits.max_concurrency}。"
@@ -64,7 +82,7 @@ def create_server(limits: Limits | None = None) -> FastMCP:
             annotations={
                 "readOnlyHint": True,
                 "destructiveHint": False,
-                "idempotentHint": True,
+                "idempotentHint": name != "time_now",
                 "openWorldHint": False,
             },
         )(_adapter(name, schema, runner))
@@ -72,7 +90,7 @@ def create_server(limits: Limits | None = None) -> FastMCP:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="离线格式化 MCP：本机 HTTP 或 stdio。")
+    parser = argparse.ArgumentParser(description="离线爬虫工具 MCP：本机 HTTP 或 stdio。")
     parser.add_argument("--stdio", action="store_true", help="使用 stdio（不监听 HTTP）。")
     parser.add_argument("--port", type=int, default=8081, help="本机 HTTP 端口，默认 8081。")
     args = parser.parse_args()

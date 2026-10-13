@@ -20,6 +20,22 @@ SAMPLES = {
     "format_text": {"text": "中文\r\n\r\nnext\r\n"},
     "format_javascript": {"text": "function demo(){return `中文 ${1+2}`;}"},
     "format_html": {"text": "<div><section><p>中文</p></section></div>"},
+    "time_now": {"unit": "nanoseconds"},
+    "timestamp_to_datetime": {"timestamp": "-1", "unit": "nanoseconds"},
+    "datetime_to_timestamp": {
+        "date": "1970-01-01T08:00:00",
+        "timezone": "Asia/Shanghai",
+        "unit": "seconds",
+    },
+    "convert_timezone": {"date": "2024-01-01T00:00:00Z", "target_timezone": "Asia/Shanghai"},
+    "time_difference": {
+        "start": {"date": "1970-01-01T00:00:00Z"},
+        "end": {"date": "1970-01-01T00:00:01Z"},
+        "unit": "seconds",
+    },
+    "regex_templates": {},
+    "regex_match": {"pattern": r"(?P<key>[a-z]+)=(\d+)", "text": "x=12 y=34"},
+    "regex_replace": {"template": "integer", "text": "one 12 two 34", "replacement": "#"},
 }
 FAILURES = [
     ("format_json", {"text": '{"a":1,"a":2}'}, "DUPLICATE_KEY"),
@@ -39,6 +55,36 @@ FAILURES = [
     ("format_python_dict", {"text": "{'x': __import__('os')}"}, "UNSUPPORTED_INPUT"),
     ("format_json", {"text": "[" * 65 + "0" + "]" * 65}, "DEPTH_LIMIT"),
     ("format_text", {"text": "x" * 131073}, "INPUT_LIMIT"),
+    ("time_now", {"unit": "auto"}, "INVALID_INPUT"),
+    ("datetime_to_timestamp", {"date": "2024-01-01T00:00:00", "unit": "seconds"}, "INVALID_INPUT"),
+    (
+        "datetime_to_timestamp",
+        {"date": "2024-11-03T01:30:00", "timezone": "America/New_York", "unit": "seconds"},
+        "AMBIGUOUS_TIME",
+    ),
+    (
+        "datetime_to_timestamp",
+        {"date": "2024-03-10T02:30:00", "timezone": "America/New_York", "unit": "seconds"},
+        "NONEXISTENT_TIME",
+    ),
+    (
+        "datetime_to_timestamp",
+        {"date": "1970-01-01T00:00:00.000000001Z", "unit": "seconds"},
+        "PRECISION_LOSS",
+    ),
+    ("regex_match", {"pattern": "[", "text": "private-regex-marker"}, "INVALID_INPUT"),
+    ("regex_match", {"pattern": "(?V1)a", "text": "private-regex-marker"}, "INVALID_INPUT"),
+    ("regex_match", {"pattern": "a", "text": "aaa", "max_matches": 2}, "ITEM_LIMIT"),
+    (
+        "regex_match",
+        {"pattern": "(a+)+$", "text": "a" * 10000 + "!", "timeout_seconds": 0.005},
+        "TIMEOUT",
+    ),
+    (
+        "regex_match",
+        {"pattern": "private-regex-marker", "text": "x", "mode": "invalid"},
+        "INVALID_INPUT",
+    ),
 ]
 
 
@@ -71,8 +117,7 @@ async def smoke(*, verbose=True):
                             json.dumps(
                                 {
                                     "tool": name,
-                                    "text": result.structuredContent["text"],
-                                    "items": len(result.structuredContent["items"]),
+                                    "result": result.structuredContent,
                                 },
                                 ensure_ascii=False,
                             )
@@ -82,10 +127,17 @@ async def smoke(*, verbose=True):
                     assert result.isError, (name, code)
                     assert code in result.content[0].text, (code, result.content)
                     assert "private-validation-marker" not in result.content[0].text
+                    assert "private-regex-marker" not in result.content[0].text
+                no_match = await client.call_tool(
+                    "regex_match", {"request": {"pattern": "z", "text": "a"}}
+                )
+                assert not no_match.isError and no_match.structuredContent["matched"] is False
+                assert tools["time_now"].annotations.idempotentHint is False
                 await client.send_ping()
         stderr.seek(0)
         diagnostics = stderr.read()
         assert "private-validation-marker" not in diagnostics
+        assert "private-regex-marker" not in diagnostics
         assert "AuthlibDeprecationWarning" not in diagnostics
         summary = {
             "discovered": len(SAMPLES),

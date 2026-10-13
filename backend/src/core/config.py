@@ -14,6 +14,7 @@ class Limits(BaseModel):
     timeout_seconds: float = Field(default=5, gt=0, le=60)
     max_concurrency: int = Field(default=2, ge=1, le=16)
     memory_mb: int = Field(default=256, ge=128, le=1024)
+    regex_timeout_seconds: float = Field(default=0.5, gt=0, le=10)
 
 
 def load_limits() -> Limits:

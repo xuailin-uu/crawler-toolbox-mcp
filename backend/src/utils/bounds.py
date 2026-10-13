@@ -3,6 +3,7 @@ import tokenize
 
 from backend.src.core.config import Limits
 from backend.src.core.errors import ToolboxError
+from backend.src.schemas.formatting import FormatInput
 
 
 def utf8_size(text: str) -> int:
@@ -15,6 +16,26 @@ def utf8_size(text: str) -> int:
 def check_input(text: str, limits: Limits) -> None:
     if utf8_size(text) > limits.max_input_bytes:
         raise ToolboxError("INPUT_LIMIT", "输入超过 UTF-8 字节上限。")
+
+
+def check_request(request, limits):
+    if isinstance(request, FormatInput):
+        check_input(request.text, limits)
+        return
+
+    # Check strings before JSON serialization, which may otherwise mask invalid Unicode.
+    def check_strings(value):
+        if isinstance(value, str):
+            check_input(value, limits)
+        elif isinstance(value, dict):
+            for item in value.values():
+                check_strings(item)
+        elif isinstance(value, list):
+            for item in value:
+                check_strings(item)
+
+    check_strings(request.model_dump())
+    check_input(request.model_dump_json(), limits)
 
 
 def check_brackets(text: str, limits: Limits, *, python_literal: bool = False) -> None:
