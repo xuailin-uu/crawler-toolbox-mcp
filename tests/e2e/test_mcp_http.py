@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import signal
 import socket
@@ -13,7 +14,9 @@ from jsonschema import Draft202012Validator
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
+from scripts.call_cases import Case, build_cases
 from scripts.mcp_smoke import FAILURES, SAMPLES
+from scripts.test_call import Client, run_suite
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -115,3 +118,37 @@ def test_real_http_origin_host_body_and_session_boundaries(http_server):
         chunks = (b"x" * 65536 for _ in range(17))
         assert client.post(url, headers=headers, content=chunks).status_code == 413
         assert client.get(url.replace("/streamable", "/mcp")).status_code == 404
+
+
+def test_batch_cli_checks_all_cases_over_real_http(http_server):
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/test_call.py"), "--url", http_server[0]],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode == 0, result.stdout[-8000:]
+    summary = json.loads(result.stdout.splitlines()[-1].removeprefix("汇总："))
+    assert summary["total"] == summary["passed"] == len(build_cases())
+    assert summary["failed"] == 0
+    assert summary["success_cases"] > 100
+    assert summary["expected_error_cases"] > 100
+
+
+def test_batch_detects_wrong_expectations_and_continues(http_server):
+    async def exercise():
+        cases = [
+            Case("wrong value", "format_text", {"text": "a"}, expected={"text": "b"}),
+            Case("wrong expected error", "format_text", {"text": "a"}, error="INVALID_INPUT"),
+            Case("later success", "format_text", {"text": "a"}, expected={"text": "a"}),
+        ]
+        async with Client(http_server[0]) as client:
+            summary = await run_suite(client, cases, verbose=False)
+        assert summary["passed"] == 1 and summary["failed"] == 2
+        assert [failure["case"] for failure in summary["failures"]] == [
+            "wrong value",
+            "wrong expected error",
+        ]
+
+    asyncio.run(exercise())

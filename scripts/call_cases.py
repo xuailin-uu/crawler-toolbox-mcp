@@ -1,0 +1,58 @@
+"""Public offline samples with independent contract expectations."""
+
+from dataclasses import dataclass, field
+
+from scripts.formatting_cases import formatting_cases
+from scripts.mcp_smoke import FAILURES, SAMPLES
+from scripts.regex_cases import regex_cases
+from scripts.time_cases import time_cases
+
+
+@dataclass(frozen=True)
+class Case:
+    name: str
+    tool: str
+    request: dict
+    error: str | None = None
+    expected: dict = field(default_factory=dict)
+    contains: tuple[str, ...] = ()
+    arguments: dict | None = None
+
+    @property
+    def group(self):
+        if self.tool.startswith("format_"):
+            return "formatting"
+        return "regex" if self.tool.startswith("regex_") else "time"
+
+
+def build_cases():
+    cases = [Case(f"基础样例/{name}", name, sample) for name, sample in SAMPLES.items()]
+    cases += [
+        Case(f"基础错误/{index}/{name}", name, sample, code)
+        for index, (name, sample, code) in enumerate(FAILURES, 1)
+    ]
+    for name, sample in SAMPLES.items():
+        cases.extend(
+            [
+                Case(f"参数/未知字段/{name}", name, {**sample, "unknown": True}, "INVALID_INPUT"),
+                Case(f"参数/缺少request/{name}", name, {}, "INVALID_INPUT", arguments={}),
+                Case(
+                    f"参数/多余顶层字段/{name}",
+                    name,
+                    sample,
+                    "INVALID_INPUT",
+                    arguments={"request": sample, "extra": True},
+                ),
+                Case(
+                    f"参数/request类型/{name}",
+                    name,
+                    {},
+                    "INVALID_INPUT",
+                    arguments={"request": "invalid"},
+                ),
+            ]
+        )
+    cases.extend(formatting_cases(Case))
+    cases.extend(time_cases(Case))
+    cases.extend(regex_cases(Case))
+    return cases
