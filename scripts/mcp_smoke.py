@@ -12,6 +12,15 @@ from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = {
+    "parse_curl": {"text": "curl 'https://example.test/?a=1&a=2' -H 'X: one'"},
+    "parse_requests": {
+        "text": "requests.get('https://example.test/', params=[('a', '1'), ('a', '2')])"
+    },
+    "convert_request": {
+        "text": "curl https://example.test/ --data-raw '中文'",
+        "source": "curl",
+        "target": "requests",
+    },
     "format_json": {"text": '{"中文":1,"items":[true,null]}'},
     "format_python_dict": {"text": "{'中文': [True, None], 'count': 2}"},
     "format_headers": {"text": "X-Test: one\nX-Test: two\nEmpty:"},
@@ -38,6 +47,25 @@ SAMPLES = {
     "regex_replace": {"template": "integer", "text": "one 12 two 34", "replacement": "#"},
 }
 FAILURES = [
+    (
+        "parse_curl",
+        {"text": "curl https://example.test/ --unknown private-request-marker"},
+        "UNSUPPORTED_INPUT",
+    ),
+    (
+        "parse_requests",
+        {"text": "requests.get(open('private-request-marker'))"},
+        "UNSUPPORTED_INPUT",
+    ),
+    (
+        "convert_request",
+        {
+            "text": "curl https://example.test/ -H 'X: 1' -H 'x: 2'",
+            "source": "curl",
+            "target": "requests",
+        },
+        "UNSUPPORTED_INPUT",
+    ),
     ("format_json", {"text": '{"a":1,"a":2}'}, "DUPLICATE_KEY"),
     ("format_json", {"text": "{"}, "INVALID_INPUT"),
     ("format_json", {"text": "{}", "indent": 0}, "INVALID_INPUT"),
@@ -128,6 +156,7 @@ async def smoke(*, verbose=True):
                     assert code in result.content[0].text, (code, result.content)
                     assert "private-validation-marker" not in result.content[0].text
                     assert "private-regex-marker" not in result.content[0].text
+                    assert "private-request-marker" not in result.content[0].text
                 no_match = await client.call_tool(
                     "regex_match", {"request": {"pattern": "z", "text": "a"}}
                 )
@@ -138,6 +167,7 @@ async def smoke(*, verbose=True):
         diagnostics = stderr.read()
         assert "private-validation-marker" not in diagnostics
         assert "private-regex-marker" not in diagnostics
+        assert "private-request-marker" not in diagnostics
         assert "AuthlibDeprecationWarning" not in diagnostics
         summary = {
             "discovered": len(SAMPLES),

@@ -1,9 +1,15 @@
 from backend.src.core.errors import ToolboxError
 from backend.src.services import regular, temporal
+from backend.src.services.curl_request import parse_curl
 from backend.src.services.formatting import format_offline
+from backend.src.services.python_request import parse_requests
+from backend.src.services.request_conversion import convert_request
 from backend.src.utils.bounds import check_request, utf8_size
 
 SERVICES = {
+    "parse_curl": parse_curl,
+    "parse_requests": parse_requests,
+    "convert_request": convert_request,
     "time_now": temporal.time_now,
     "timestamp_to_datetime": temporal.timestamp_to_datetime,
     "datetime_to_timestamp": temporal.datetime_to_timestamp,

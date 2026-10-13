@@ -20,6 +20,8 @@ class Case:
 
     @property
     def group(self):
+        if self.tool in ("parse_curl", "parse_requests", "convert_request"):
+            return "requests"
         if self.tool.startswith("format_"):
             return "formatting"
         return "regex" if self.tool.startswith("regex_") else "time"

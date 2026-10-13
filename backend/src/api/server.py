@@ -11,6 +11,9 @@ from backend.src.core.execution import FormattingRunner
 from backend.src.schemas.registry import INPUT_MODELS, OUTPUT_MODELS
 
 DESCRIPTIONS = {
+    "parse_curl": "离线解析限定 POSIX cURL；保留重复字段、body 与文件引用，不执行或读文件。",
+    "parse_requests": "静态解析限定 Requests 调用及字面量变量；拒绝动态表达式和未支持参数。",
+    "convert_request": "离线 cURL/Requests 转换；返回结构与告警，拒绝重复头或文件引用转 Requests。",
     "format_json": "离线 JSON 排版/压缩；拒绝重复键及非 JSON 常量，保留数字字面量和键顺序。",
     "format_python_dict": "静态排版 Python dict 字面量；支持 list/标量，拒绝重复键、展开和代码。",
     "format_headers": "离线逐行 Header 排版；保留重复字段、冒号及空值，拒绝折行、控制字符和 body。",

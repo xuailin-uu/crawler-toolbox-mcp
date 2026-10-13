@@ -133,7 +133,7 @@ def options():
     parser.add_argument(
         "--tool", action="append", choices=sorted({case.tool for case in build_cases()})
     )
-    parser.add_argument("--group", choices=["formatting", "time", "regex"])
+    parser.add_argument("--group", choices=["formatting", "time", "regex", "requests"])
     parser.add_argument("--list", action="store_true", help="仅列出用例，不连接服务。")
     parser.add_argument(
         "--show-results", action="store_true", help="打印公开样本结果预览，最多1500字符。"

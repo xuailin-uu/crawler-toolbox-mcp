@@ -14,6 +14,7 @@ from backend.src.schemas.regular import (
     TemplatesInput,
     TemplatesResult,
 )
+from backend.src.schemas.requests import ConvertRequestInput, ParseRequestInput, RequestResult
 from backend.src.schemas.temporal import (
     DateTimestampInput,
     DifferenceInput,
@@ -25,6 +26,9 @@ from backend.src.schemas.temporal import (
 )
 
 INPUT_MODELS = {
+    "parse_curl": ParseRequestInput,
+    "parse_requests": ParseRequestInput,
+    "convert_request": ConvertRequestInput,
     "format_json": JsonInput,
     "format_python_dict": IndentedInput,
     "format_headers": HeadersInput,
@@ -46,6 +50,9 @@ INPUT_MODELS = {
 OUTPUT_MODELS = {name: FormatResult for name in INPUT_MODELS if name.startswith("format_")}
 OUTPUT_MODELS.update(
     {
+        "parse_curl": RequestResult,
+        "parse_requests": RequestResult,
+        "convert_request": RequestResult,
         "time_now": TimeResult,
         "timestamp_to_datetime": TimeResult,
         "datetime_to_timestamp": TimeResult,
