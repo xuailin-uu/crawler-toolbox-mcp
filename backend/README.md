@@ -20,3 +20,6 @@
 工作进程使用 Linux/WSL 的 `resource` 模块设定内存与 CPU 上限；当前未承诺原生 Windows 支持。
 父进程负责 wall-clock 超时、MCP 取消、并发拒绝和工作进程回收。
 HTTP 配置及监听/鉴权边界见 [接入说明](../docs/deployment/http接入.md)。
+
+请求转换工具已接入同一 Worker：parse_curl、parse_requests、convert_request。
+参数白名单和拒绝条件见 [请求转换契约](../docs/api/请求转换工具.md)。

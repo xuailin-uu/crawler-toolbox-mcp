@@ -12,12 +12,12 @@ stdio 保留为显式 `--stdio` 模式，已有 stdio 客户端需要同步参�
 # 终端一：本地服务监听，手动 Ctrl+C 结束
 .venv/bin/python main.py
 
-# 终端二：批量客户端，自动初始化、发现工具、执行320个用例并汇总
+# 终端二：批量客户端，自动初始化、发现工具、执行338个用例并汇总
 .venv/bin/python scripts/test_call.py
 ```
 
 地址：`http://127.0.0.1:8081/streamable`。脚本只连接既有接口，不启动服务、不关闭手动启动的服务。
-客户端覆盖全部 16 个工具，150 个成功样本和170个预期错误；每项输出 PASS/FAIL，失败后继续。
+客户端覆盖全部 19 个工具，153 个成功样本和185个预期错误；每项输出 PASS/FAIL，失败后继续。
 成功时检查输入/输出 schema、content 与 structuredContent 一致性和关键结果；
 失败时校验 MCP isError 与错误分类，不回显 SDK 内部异常输入。
 最终失败为0时退出码0，存在失败、连接失败或批量超时时退出码1，筛选无用例时为2。
@@ -75,7 +75,7 @@ HTTPS、鉴权、可信代理、公网/LAN 暴露及生产部署未实施。公�
 HTTP 上限复用 MCP Python SDK 1.30.0 的 RequestBodyLimitMiddleware；未增加独立 HTTP API 框架或升级依赖。
 
 独立 HTTP 验收使用 SDK 1.30.0 的 `streamable_http_client` 与 `ClientSession`，启动隔离端口的真实服务，
-发现 16 工具、校验输出 schema、调用成功/预期错误、验证 stateless 会话、Origin/Host 和固定/流式请求体边界，
+发现 19 工具、校验输出 schema、调用成功/预期错误、验证 stateless 会话、Origin/Host 和固定/流式请求体边界，
 并验证 debug 下的敏感样本未进入服务日志。测试服务退出后核对 PID/端口释放。
 批量客户端另通过独立临时端口的真实 HTTP 服务验证；既有8081共享服务未自动重启。
 自动化记录见功能计划。
