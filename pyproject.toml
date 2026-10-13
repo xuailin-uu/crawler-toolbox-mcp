@@ -1,0 +1,41 @@
+[project]
+name = "crawler-toolbox-mcp"
+version = "0.1.0"
+description = "离线爬虫开发格式化工具箱与 HTTP/stdio MCP 服务"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "anyio>=4.10,<5",
+    "fastmcp>=2.14,<3",
+    "jsbeautifier>=1.15,<2",
+    "pydantic>=2.11,<3",
+]
+
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+crawler-toolbox-mcp = "backend.src.api.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[dependency-groups]
+dev = [
+    "jsonschema>=4.26,<5",
+    "mcp>=1.30,<2",
+    "pytest>=8,<9",
+    "ruff>=0.14,<0.15",
+]

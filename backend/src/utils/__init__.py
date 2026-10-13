@@ -1,0 +1,1 @@
+"""Shared static parsing helpers."""
