@@ -1,0 +1,21 @@
+# 后端
+
+`src/api` 注册工具、做安全参数校验并适配 MCP 错误；`src/services` 负责离线处理；
+`src/schemas` 定义输入输出；`src/core` 管理配置、异常和工作进程；`src/utils` 复用限制与渲染。
+
+在项目根目录使用 `uv sync --locked` 安装到 `.venv`，再用项目解释器启动：
+
+```bash
+.venv/bin/python main.py
+```
+
+安装后的命令 `.venv/bin/crawler-toolbox-mcp` 调用同一入口。
+服务默认 Streamable HTTP，监听 `127.0.0.1:8081`，路径 `/streamable`。
+通过 `.venv/bin/python scripts/test_call.py` 调用已经启动的 HTTP 服务。
+如需 stdio，入口添加 `--stdio`；stdin/stdout 由客户端管理，普通运行日志写 stderr。请勿向 stdin 粘贴待格式化数据；
+调用样本见 [API](../docs/api/格式化工具.md) 与 [独立客户端](../scripts/mcp_smoke.py)。
+
+资源变量在服务创建时读取，见 [配置](config/README.md)。不自动加载 `.env`，不读取输入引用的文件。
+工作进程使用 Linux/WSL 的 `resource` 模块设定内存与 CPU 上限；当前未承诺原生 Windows 支持。
+父进程负责 wall-clock 超时、MCP 取消、并发拒绝和工作进程回收。
+HTTP 配置及监听/鉴权边界见 [接入说明](../docs/deployment/http接入.md)。
