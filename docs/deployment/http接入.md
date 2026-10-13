@@ -12,12 +12,37 @@ stdio 保留为显式 `--stdio` 模式，已有 stdio 客户端需要同步参�
 # 终端一：本地服务监听，手动 Ctrl+C 结束
 .venv/bin/python main.py
 
-# 终端二：约 20 行客户端，自动初始化、发现工具、调用 JSON 格式化
+# 终端二：批量客户端，自动初始化、发现工具、执行320个用例并汇总
 .venv/bin/python scripts/test_call.py
 ```
 
 地址：`http://127.0.0.1:8081/streamable`。脚本只连接既有接口，不启动服务、不关闭手动启动的服务。
-修改 `request` 和工具名可测试 [其余工具](../api/格式化工具.md)。服务器可以独立运行，客户端按需连接。
+客户端覆盖全部 16 个工具，150 个成功样本和170个预期错误；每项输出 PASS/FAIL，失败后继续。
+成功时检查输入/输出 schema、content 与 structuredContent 一致性和关键结果；
+失败时校验 MCP isError 与错误分类，不回显 SDK 内部异常输入。
+最终失败为0时退出码0，存在失败、连接失败或批量超时时退出码1，筛选无用例时为2。
+限额用例以服务默认资源配置为基准；调整过配置时失败不一定代表实现错误。
+单次调用最多等待15秒，整个脚本最多300秒；客户端等待超时不等价于取消 stateless HTTP 计算。
+
+```bash
+# 只列用例：不连接服务
+.venv/bin/python scripts/test_call.py --list
+
+# 仅正则组；仅单个时间工具（均只调用本机 MCP）
+.venv/bin/python scripts/test_call.py --group regex
+.venv/bin/python scripts/test_call.py --tool time_difference
+
+# 多工具筛选及结果预览；预览最多1500字符，校验仍使用完整结果
+.venv/bin/python scripts/test_call.py --tool regex_match --tool regex_replace --show-results
+
+# 独立本机端口，仅允许无凭据的 loopback HTTP 地址
+.venv/bin/python scripts/test_call.py --url http://127.0.0.1:8082/streamable
+```
+
+格式化、时间、正则用例位于 `scripts/formatting_cases.py`、`time_cases.py`、`regex_cases.py`；
+公共参数/基础样本由 `scripts/call_cases.py` 组合，可按 Case 的 request/error/expected/contains 增加样本。
+工具契约见 [格式化](../api/格式化工具.md) 和 [时间与正则](../api/时间与正则工具.md)。
+服务缺少新工具时该工具的用例会失败并提示确认服务版本；客户端不自动重启服务。
 这是 MCP HTTP 协议接口：初始化后通过 JSON-RPC `tools/list`、`tools/call` 使用工具。
 普通 GET 页面、REST 风格请求或仅发送 `{text: ...}` 均不等价于 MCP 调用。
 FastMCP Client 根据 HTTP URL 选择传输并处理 JSON/SSE 响应。
@@ -50,6 +75,7 @@ HTTPS、鉴权、可信代理、公网/LAN 暴露及生产部署未实施。公�
 HTTP 上限复用 MCP Python SDK 1.30.0 的 RequestBodyLimitMiddleware；未增加独立 HTTP API 框架或升级依赖。
 
 独立 HTTP 验收使用 SDK 1.30.0 的 `streamable_http_client` 与 `ClientSession`，启动隔离端口的真实服务，
-发现 8 工具、校验输出 schema、调用成功/预期错误、验证 stateless 会话、Origin/Host 和固定/流式请求体边界，
+发现 16 工具、校验输出 schema、调用成功/预期错误、验证 stateless 会话、Origin/Host 和固定/流式请求体边界，
 并验证 debug 下的敏感样本未进入服务日志。测试服务退出后核对 PID/端口释放。
-用户 8081 接口和约 20 行脚本另行手动测试；自动化记录见功能计划。
+批量客户端另通过独立临时端口的真实 HTTP 服务验证；既有8081共享服务未自动重启。
+自动化记录见功能计划。

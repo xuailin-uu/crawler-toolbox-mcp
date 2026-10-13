@@ -13,7 +13,8 @@
 服务默认 Streamable HTTP，监听 `127.0.0.1:8081`，路径 `/streamable`。
 通过 `.venv/bin/python scripts/test_call.py` 调用已经启动的 HTTP 服务。
 如需 stdio，入口添加 `--stdio`；stdin/stdout 由客户端管理，普通运行日志写 stderr。请勿向 stdin 粘贴待格式化数据；
-调用样本见 [API](../docs/api/格式化工具.md) 与 [独立客户端](../scripts/mcp_smoke.py)。
+调用样本见 [格式化 API](../docs/api/格式化工具.md)、[时间与正则 API](../docs/api/时间与正则工具.md)
+与 [独立客户端](../scripts/mcp_smoke.py)。
 
 资源变量在服务创建时读取，见 [配置](config/README.md)。不自动加载 `.env`，不读取输入引用的文件。
 工作进程使用 Linux/WSL 的 `resource` 模块设定内存与 CPU 上限；当前未承诺原生 Windows 支持。

@@ -4,14 +4,15 @@
 
 | 环境变量 | 默认值 | 允许范围 | 作用 |
 | --- | --- | --- | --- |
-| `TOOLBOX_MAX_INPUT_BYTES` | 131072 | 1–1048576 | 原始文本 UTF-8 字节数 |
-| `TOOLBOX_MAX_OUTPUT_BYTES` | 1048576 | 1–8388608 | 完整 FormatResult JSON 的 UTF-8 字节数 |
+| `TOOLBOX_MAX_INPUT_BYTES` | 131072 | 1–1048576 | 格式化原始文本；时间/正则完整 request JSON 的 UTF-8 字节数 |
+| `TOOLBOX_MAX_OUTPUT_BYTES` | 1048576 | 1–8388608 | 完整结构化结果 JSON 的 UTF-8 字节数 |
 | `TOOLBOX_MAX_DEPTH` | 64 | 1–100 | JSON/dict/JS/HTML 嵌套 |
-| `TOOLBOX_MAX_NODES` | 10000 | 1–100000 | 数据/AST/HTML 节点或 JS token 上限 |
-| `TOOLBOX_MAX_ITEMS` | 1000 | 1–10000 | Header、Cookie/属性、query 条目 |
+| `TOOLBOX_MAX_NODES` | 10000 | 1–100000 | 数据/AST/HTML 节点、JS token、正则匹配/捕获节点 |
+| `TOOLBOX_MAX_ITEMS` | 1000 | 1–10000 | Header、Cookie/属性、query 条目、正则匹配/模板数量 |
 | `TOOLBOX_TIMEOUT_SECONDS` | 5 | 大于 0，至 60 | 单次工作进程通信和计算时间 |
 | `TOOLBOX_MAX_CONCURRENCY` | 2 | 1–16 | 活跃计算数量；满载立即拒绝 |
 | `TOOLBOX_MEMORY_MB` | 256 | 128–1024 | 每个计算进程的虚拟内存上限 |
+| `TOOLBOX_REGEX_TIMEOUT_SECONDS` | 0.5 | 大于 0，至 10 | 正则实际引擎运算上限；调用者只能降低 |
 
 每次调用启动一个受限进程，不缓存用户输入或结果。CPU 秒数取 timeout 向上取整（至少 1 秒），
 硬限制再增加 1 秒；wall-clock 超时或取消时父进程 kill 并 wait 回收。
@@ -20,7 +21,7 @@
 
 输入和输出上限应用于工具业务数据；stdio 模式底层 SDK 会先读取和解析协议帧。
 HTTP 模式额外在 SDK 解析前限制完整请求体，默认 1 MiB，支持有/无 Content-Length 的请求。
-FormatResult 包含文本与展示条目，SDK 还会封装 content/structuredContent，整个协议响应可大于上述业务上限。
+结构化结果包含文本/条目/捕获/时间信息，SDK 还会封装 content/structuredContent，整个协议响应可大于上述业务上限。
 
 示例（只启动本地服务，不调用外部系统）：
 
