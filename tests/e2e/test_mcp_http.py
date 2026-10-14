@@ -15,6 +15,7 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 from scripts.call_cases import Case, build_cases
+from scripts.crypto_cases import exercise_crypto, prepare_sample
 from scripts.mcp_smoke import FAILURES, SAMPLES
 from scripts.test_call import Client, run_suite
 
@@ -67,6 +68,8 @@ def http_server(tmp_path_factory):
     assert "private-request-marker" not in log_path.read_text()
     assert "private-key-marker" not in log_path.read_text()
     assert "private-codec-marker" not in log_path.read_text()
+    assert "private-crypto-marker" not in log_path.read_text()
+    assert "private-aad-marker" not in log_path.read_text()
 
 
 def test_independent_http_client_discovers_and_calls_all_tools(http_server):
@@ -81,6 +84,7 @@ def test_independent_http_client_discovers_and_calls_all_tools(http_server):
                 assert tools["time_now"].annotations.idempotentHint is False
                 assert get_session_id() is None  # Explicit stateless HTTP; no retained session IDs.
                 for name, sample in SAMPLES.items():
+                    sample = await prepare_sample(client.call_tool, name, sample)
                     result = await client.call_tool(name, {"request": sample})
                     assert not result.isError
                     Draft202012Validator(tools[name].outputSchema).validate(
@@ -95,7 +99,9 @@ def test_independent_http_client_discovers_and_calls_all_tools(http_server):
                     "format_text", {"request": {"text": "private-http-marker"}}
                 )
                 assert result.structuredContent["text"] == "private-http-marker"
+                generated_keys = await exercise_crypto(client.call_tool, tools)
                 await client.send_ping()
+        assert all(key not in http_server[1].read_text() for key in generated_keys)
 
     asyncio.run(exercise())
 

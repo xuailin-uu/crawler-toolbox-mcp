@@ -11,6 +11,14 @@ from backend.src.core.execution import FormattingRunner
 from backend.src.schemas.registry import INPUT_MODELS, OUTPUT_MODELS
 
 DESCRIPTIONS = {
+    "generate_key": "随机生成 Fernet/AES-GCM 密钥；返回会暴露给客户端；AES 加密登记仅本实例有效。",
+    "fernet_encrypt": "标准 Fernet 认证加密；显式原文字节，token 生成时间可见，不回显密钥。",
+    "fernet_decrypt": "认证解密标准 Fernet token；可选 TTL 秒数，认证失败不输出明文。",
+    "aes_gcm_encrypt": (
+        "AES-GCM 认证加密；须使用本实例生成密钥，统一分配12字节 nonce，"
+        "有次数/时效限制；显式 AAD，返回版本1封装，密文尾附16字节标签。"
+    ),
+    "aes_gcm_decrypt": "AES-GCM 认证解密；显式 nonce/密文尾附标签/AAD，错误认证不输出明文。",
     "codec_encode": "离线字节编码为 Base64/Base64URL/Hex/URL；显式输入编码、padding 和 URL 语义。",
     "codec_decode": (
         "严格单次解码 Base64/Base64URL/Hex/URL；显式输出字符编码或字节表示，无有损回退。"
@@ -90,9 +98,16 @@ def create_server(limits: Limits | None = None) -> FastMCP:
             name=name,
             description=DESCRIPTIONS[name],
             annotations={
-                "readOnlyHint": True,
+                "readOnlyHint": name not in ("generate_key", "aes_gcm_encrypt"),
                 "destructiveHint": False,
-                "idempotentHint": name != "time_now",
+                "idempotentHint": name
+                not in (
+                    "time_now",
+                    "generate_key",
+                    "fernet_encrypt",
+                    "fernet_decrypt",
+                    "aes_gcm_encrypt",
+                ),
                 "openWorldHint": False,
             },
         )(_adapter(name, schema, runner))

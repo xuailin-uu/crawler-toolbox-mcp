@@ -10,6 +10,8 @@ from jsonschema import Draft202012Validator
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from scripts.crypto_cases import CRYPTO_FAILURES, CRYPTO_SAMPLES, exercise_crypto, prepare_sample
+
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = {
     "codec_encode": {"value": {"data": "中文", "encoding": "utf-8"}, "format": "base64"},
@@ -163,6 +165,8 @@ FAILURES = [
         "INVALID_INPUT",
     ),
 ]
+SAMPLES.update(CRYPTO_SAMPLES)
+FAILURES.extend(CRYPTO_FAILURES)
 
 
 async def smoke(*, verbose=True):
@@ -170,7 +174,7 @@ async def smoke(*, verbose=True):
         command=sys.executable, args=[str(ROOT / "main.py"), "--stdio"], cwd=str(ROOT)
     )
     with tempfile.TemporaryFile(mode="w+", encoding="utf-8") as stderr:
-        async with asyncio.timeout(45), stdio_client(parameters, errlog=stderr) as streams:
+        async with asyncio.timeout(60), stdio_client(parameters, errlog=stderr) as streams:
             async with ClientSession(*streams) as client:
                 initialized = await client.initialize()
                 listed = await client.list_tools()
@@ -181,10 +185,13 @@ async def smoke(*, verbose=True):
                 for name, sample in SAMPLES.items():
                     tool = tools[name]
                     assert tool.outputSchema is not None
-                    assert tool.annotations.readOnlyHint is True
+                    assert tool.annotations.readOnlyHint is (
+                        name not in ("generate_key", "aes_gcm_encrypt")
+                    )
                     assert tool.annotations.openWorldHint is False
                     Draft202012Validator.check_schema(tool.inputSchema)
                     Draft202012Validator(tool.inputSchema).validate({"request": sample})
+                    sample = await prepare_sample(client.call_tool, name, sample)
                     result = await client.call_tool(name, {"request": sample})
                     assert not result.isError, name
                     Draft202012Validator(tool.outputSchema).validate(result.structuredContent)
@@ -194,7 +201,9 @@ async def smoke(*, verbose=True):
                             json.dumps(
                                 {
                                     "tool": name,
-                                    "result": result.structuredContent,
+                                    "result": {"key": "[redacted]"}
+                                    if name == "generate_key"
+                                    else result.structuredContent,
                                 },
                                 ensure_ascii=False,
                             )
@@ -234,6 +243,7 @@ async def smoke(*, verbose=True):
                 )
                 assert not mismatch.isError and mismatch.structuredContent["verified"] is False
                 assert tools["time_now"].annotations.idempotentHint is False
+                generated_keys = await exercise_crypto(client.call_tool, tools)
                 await client.send_ping()
         stderr.seek(0)
         diagnostics = stderr.read()
@@ -243,6 +253,9 @@ async def smoke(*, verbose=True):
         assert "private-key-marker" not in diagnostics
         assert "private-codec-marker" not in diagnostics
         assert "AuthlibDeprecationWarning" not in diagnostics
+        assert "private-crypto-marker" not in diagnostics
+        assert "private-aad-marker" not in diagnostics
+        assert all(key not in diagnostics for key in generated_keys)
         summary = {
             "discovered": len(SAMPLES),
             "successful_calls": len(SAMPLES),

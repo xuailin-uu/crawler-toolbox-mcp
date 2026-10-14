@@ -16,6 +16,7 @@ ErrorCode = Literal[
     "AMBIGUOUS_TIME",
     "NONEXISTENT_TIME",
     "PRECISION_LOSS",
+    "AUTHENTICATION_FAILED",
 ]
 
 

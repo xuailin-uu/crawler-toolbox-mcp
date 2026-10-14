@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 
 from scripts.codec_cases import codec_cases
+from scripts.crypto_cases import crypto_cases
 from scripts.formatting_cases import formatting_cases
 from scripts.mcp_smoke import FAILURES, SAMPLES
 from scripts.regex_cases import regex_cases
@@ -21,6 +22,14 @@ class Case:
 
     @property
     def group(self):
+        if self.tool in (
+            "generate_key",
+            "fernet_encrypt",
+            "fernet_decrypt",
+            "aes_gcm_encrypt",
+            "aes_gcm_decrypt",
+        ):
+            return "crypto"
         if self.tool in (
             "codec_encode",
             "codec_decode",
@@ -67,4 +76,5 @@ def build_cases():
     cases.extend(time_cases(Case))
     cases.extend(regex_cases(Case))
     cases.extend(codec_cases(Case))
+    cases.extend(crypto_cases(Case))
     return cases

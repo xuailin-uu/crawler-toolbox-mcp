@@ -25,7 +25,8 @@ def main():
         if schema is None:
             raise ToolboxError("UNSUPPORTED_INPUT", "未知工具操作。")
         request = schema.model_validate(payload["request"])
-        result = process_offline(operation, request, limits)
+        nonce = bytes.fromhex(payload["nonce"]) if payload.get("nonce") is not None else None
+        result = process_offline(operation, request, limits, nonce=nonce)
         response = {"result": result.model_dump(mode="json")}
     except ToolboxError as error:
         response = {"error": {"code": error.code, "message": error.message}}

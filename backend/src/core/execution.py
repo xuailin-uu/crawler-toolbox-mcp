@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from backend.src.core.config import Limits
 from backend.src.core.errors import ToolboxError
+from backend.src.core.nonces import NonceLedger
 from backend.src.schemas.registry import OUTPUT_MODELS
 from backend.src.utils.bounds import check_request
 
@@ -21,6 +22,7 @@ class FormattingRunner:
     def __init__(self, limits: Limits):
         self.limits = limits
         self.slots = asyncio.Semaphore(limits.max_concurrency)
+        self.nonces = NonceLedger(limits)
 
     async def run(self, operation: str, request: BaseModel) -> BaseModel:
         request_id = uuid4().hex
@@ -31,7 +33,10 @@ class FormattingRunner:
             if self.slots.locked():
                 raise ToolboxError("BUSY", "并发已满；请稍后重试。")
             async with self.slots:
-                return await self._execute(operation, request)
+                result = await self._execute(operation, request)
+                if operation == "generate_key" and result.algorithm == "aes-gcm":
+                    self.nonces.register(result.key)
+                return result
         except ToolboxError as error:
             status = error.code
             raise
@@ -51,6 +56,7 @@ class FormattingRunner:
             )
 
     async def _execute(self, operation, request):
+        nonce = self.nonces.allocate(request).hex() if operation == "aes_gcm_encrypt" else None
         process = await asyncio.create_subprocess_exec(
             sys.executable,
             "-m",
@@ -64,6 +70,7 @@ class FormattingRunner:
                 "operation": operation,
                 "request": request.model_dump(),
                 "limits": self.limits.model_dump(),
+                "nonce": nonce,
             },
             ensure_ascii=True,
         ).encode()

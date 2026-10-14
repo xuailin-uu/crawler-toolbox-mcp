@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 
 from backend.src.api.sdk import sdk_import_warnings
 from scripts.call_cases import build_cases
+from scripts.crypto_cases import prepare_sample
 
 with sdk_import_warnings():
     from fastmcp import Client
@@ -81,6 +82,12 @@ async def run_suite(client, cases=None, *, verbose=True, show_results=False, cal
             if not case.error:
                 input_validator.validate(arguments)
             async with asyncio.timeout(call_timeout):
+                if case.tool == "aes_gcm_encrypt" and not case.error:
+                    arguments = {
+                        "request": await prepare_sample(
+                            client.call_tool_mcp, case.tool, case.request
+                        )
+                    }
                 result = await client.call_tool_mcp(case.tool, arguments)
             _check(case, result, output_validator)
             passed += 1
@@ -91,6 +98,8 @@ async def run_suite(client, cases=None, *, verbose=True, show_results=False, cal
                     data = (
                         {"expected_error": case.error} if case.error else result.structuredContent
                     )
+                    if case.tool == "generate_key" and not case.error:
+                        data = {**data, "key": "[redacted]"}
                     preview = json.dumps(data, ensure_ascii=False)
                     print(preview[:1500] + ("… [预览截断]" if len(preview) > 1500 else ""))
         except Exception as error:
@@ -133,7 +142,9 @@ def options():
     parser.add_argument(
         "--tool", action="append", choices=sorted({case.tool for case in build_cases()})
     )
-    parser.add_argument("--group", choices=["formatting", "time", "regex", "requests", "codecs"])
+    parser.add_argument(
+        "--group", choices=["formatting", "time", "regex", "requests", "codecs", "crypto"]
+    )
     parser.add_argument("--list", action="store_true", help="仅列出用例，不连接服务。")
     parser.add_argument(
         "--show-results", action="store_true", help="打印公开样本结果预览，最多1500字符。"

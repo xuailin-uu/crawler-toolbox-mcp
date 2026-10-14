@@ -8,6 +8,17 @@ from backend.src.schemas.codecs import (
     HmacVerifyInput,
     VerifyResult,
 )
+from backend.src.schemas.crypto import (
+    AesDecryptInput,
+    AesEncryptInput,
+    AesResult,
+    FernetDecryptInput,
+    FernetEncryptInput,
+    FernetResult,
+    GenerateKeyInput,
+    KeyResult,
+    PlaintextResult,
+)
 from backend.src.schemas.formatting import (
     CookiesInput,
     FormatResult,
@@ -36,6 +47,11 @@ from backend.src.schemas.temporal import (
 )
 
 INPUT_MODELS = {
+    "generate_key": GenerateKeyInput,
+    "fernet_encrypt": FernetEncryptInput,
+    "fernet_decrypt": FernetDecryptInput,
+    "aes_gcm_encrypt": AesEncryptInput,
+    "aes_gcm_decrypt": AesDecryptInput,
     "codec_encode": EncodeInput,
     "codec_decode": DecodeInput,
     "hash_digest": DigestInput,
@@ -65,6 +81,11 @@ INPUT_MODELS = {
 OUTPUT_MODELS = {name: FormatResult for name in INPUT_MODELS if name.startswith("format_")}
 OUTPUT_MODELS.update(
     {
+        "generate_key": KeyResult,
+        "fernet_encrypt": FernetResult,
+        "fernet_decrypt": PlaintextResult,
+        "aes_gcm_encrypt": AesResult,
+        "aes_gcm_decrypt": PlaintextResult,
         "codec_encode": CodecResult,
         "codec_decode": CodecResult,
         "hash_digest": DigestResult,

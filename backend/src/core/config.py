@@ -15,6 +15,9 @@ class Limits(BaseModel):
     max_concurrency: int = Field(default=2, ge=1, le=16)
     memory_mb: int = Field(default=256, ge=128, le=1024)
     regex_timeout_seconds: float = Field(default=0.5, gt=0, le=10)
+    aes_max_keys: int = Field(default=1024, ge=1, le=10000)
+    aes_max_calls: int = Field(default=1048576, ge=1, le=1048576)
+    aes_key_ttl_seconds: int = Field(default=86400, ge=1, le=86400)
 
 
 def load_limits() -> Limits:
