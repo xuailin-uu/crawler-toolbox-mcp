@@ -8,7 +8,7 @@ JSON、Python dict、Header、Cookie/Set-Cookie、URL query 展示、文本、Ja
 输出保留在调用结果中，不缓存输入或结果；应用日志只记录操作名、请求标识、状态和耗时。
 另提供 5 个时间工具（当前时间、时间戳/日期互转、时区转换、时间差）与 3 个正则工具
 （10 种常见表达式模板、匹配提取、字面量替换），以及 3 个请求转换工具
-（cURL 解析、Requests 静态解析、双向转换），合计 19 个工具。
+（cURL 解析、Requests 静态解析、双向转换），以及 5 个编码/摘要/HMAC 工具，合计 24 个工具。
 
 ## 启动与测试
 
@@ -41,15 +41,16 @@ uv build
 # 终端一：启动本地服务，保持运行（只监听 127.0.0.1）
 .venv/bin/python main.py
 
-# 终端二：连接已启动的 HTTP 接口，执行338个成功/失败/边界用例；不启动或关闭服务
+# 终端二：连接已启动的 HTTP 接口，执行387个成功/失败/边界用例；不启动或关闭服务
 .venv/bin/python scripts/test_call.py
 ```
 
 `scripts/test_call.py` 输出逐项 PASS/FAIL 与汇总，校验 schema、预期错误和关键结果；失败后继续，
-存在失败时退出码为 1。默认测试全部 19 个工具；`--group regex` 可只测试正则，
+存在失败时退出码为 1。默认测试全部 24 个工具；`--group regex` 可只测试正则，
 `--tool time_difference` 可只测试一个工具，`--show-results` 显示公开样本结果预览，
 `--list` 仅列出用例，`--url` 可指定其他本机测试端口。
-`--group requests` 可筛选请求转换。领域用例按格式化、时间、正则分存于 `scripts/*_cases.py`，限额样本以服务默认配置为基准。
+`--group requests` 可筛选请求转换，`--group codecs` 可筛选编码/摘要/HMAC。
+领域用例分存于 `scripts/*_cases.py`，限额样本以服务默认配置为基准。
 HTTP 地址是 MCP 协议入口，客户端完成初始化、tools/list 和 tools/call；不是普通 REST `/format_json` 路由。
 当前为本机 HTTP 开发配置，不启用 TLS 或鉴权；Host/Origin 受限、请求体与连接并发有限额。
 详细边界见 [HTTP 接入](docs/deployment/http接入.md)。
@@ -90,6 +91,7 @@ stdio 使用本项目绝对路径；其他目录安装时同步调整两条路�
 - [工具契约](docs/api/格式化工具.md)：参数、结果、错误与格式支持边界。
 - [时间与正则契约](docs/api/时间与正则工具.md)：时间单位/时区/纳秒余数、模板和自定义表达式样本。
 - [请求转换契约](docs/api/请求转换工具.md)：支持参数、结构、错误与有损边界。
+- [编码摘要与 HMAC 契约](docs/api/编码摘要与HMAC工具.md)：显式字节编码、算法白名单、恒定时间校验。
 - [架构](docs/architecture/离线格式化架构.md)：职责、依赖依据和资源隔离。
 - [后端启动](backend/README.md)、[资源配置](backend/config/README.md)。
 
@@ -97,7 +99,7 @@ JSON 重复键、dict 相同或等价键明确拒绝；Header/Cookie/query 重�
 URL 保持原始文本，不重建签名 URL；query 必须指定加号语义。
 JavaScript 仅排版、不验证语法；HTML 保守排版，不自动修复标签，空白变化附告警。
 时间工具显式选择单位，无偏移日期须指定时区；正则模板仅检查语法形状，自定义表达式有引擎超时与限额。
-请求转换采用参数白名单，拒绝不等价转换；尚不提供密码工具。
+请求转换采用参数白名单，拒绝不等价转换；字节编码、摘要、HMAC 已接入，尚不提供加解密工具。
 
 当前参考资料文件缺少前半部分，从正则段落末尾开始；本次依据现存的实施顺序、验收清单和
 `AGENTS.md` 落地上述格式化范围，未改写原始资料。实际依赖及检查记录见功能计划。

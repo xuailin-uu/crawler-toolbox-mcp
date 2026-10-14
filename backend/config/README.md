@@ -4,7 +4,7 @@
 
 | 环境变量 | 默认值 | 允许范围 | 作用 |
 | --- | --- | --- | --- |
-| `TOOLBOX_MAX_INPUT_BYTES` | 131072 | 1–1048576 | 格式化原始文本；时间/正则完整 request JSON 的 UTF-8 字节数 |
+| `TOOLBOX_MAX_INPUT_BYTES` | 131072 | 1–1048576 | 格式化原始文本；其他工具完整 request JSON 的 UTF-8 字节数（含密钥、签名） |
 | `TOOLBOX_MAX_OUTPUT_BYTES` | 1048576 | 1–8388608 | 完整结构化结果 JSON 的 UTF-8 字节数 |
 | `TOOLBOX_MAX_DEPTH` | 64 | 1–100 | JSON/dict/JS/HTML 嵌套 |
 | `TOOLBOX_MAX_NODES` | 10000 | 1–100000 | 数据/AST/HTML 节点、JS token、正则匹配/捕获节点 |
