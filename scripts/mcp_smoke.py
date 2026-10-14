@@ -12,6 +12,18 @@ from mcp.client.stdio import stdio_client
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLES = {
+    "codec_encode": {"value": {"data": "中文", "encoding": "utf-8"}, "format": "base64"},
+    "codec_decode": {"data": "5Lit5paH", "format": "base64", "output_encoding": "utf-8"},
+    "hash_digest": {"value": {"data": "abc", "encoding": "utf-8"}},
+    "hmac_compute": {
+        "value": {"data": "Hi There", "encoding": "utf-8"},
+        "key": {"data": "0b" * 20, "encoding": "hex"},
+    },
+    "hmac_verify": {
+        "value": {"data": "Hi There", "encoding": "utf-8"},
+        "key": {"data": "0b" * 20, "encoding": "hex"},
+        "signature": "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
+    },
     "parse_curl": {"text": "curl 'https://example.test/?a=1&a=2' -H 'X: one'"},
     "parse_requests": {
         "text": "requests.get('https://example.test/', params=[('a', '1'), ('a', '2')])"
@@ -47,6 +59,43 @@ SAMPLES = {
     "regex_replace": {"template": "integer", "text": "one 12 two 34", "replacement": "#"},
 }
 FAILURES = [
+    (
+        "codec_decode",
+        {"data": "Zh==", "format": "base64", "output_encoding": "utf-8"},
+        "INVALID_INPUT",
+    ),
+    (
+        "codec_decode",
+        {"data": "%FF", "format": "url", "url_mode": "component", "output_encoding": "utf-8"},
+        "INVALID_INPUT",
+    ),
+    (
+        "hash_digest",
+        {"value": {"data": "abc", "encoding": "utf-8"}, "algorithm": "md5"},
+        "UNSUPPORTED_INPUT",
+    ),
+    (
+        "hmac_compute",
+        {
+            "value": {"data": "private-codec-marker", "encoding": "utf-8"},
+            "key": {"data": "private-key-marker", "encoding": "invalid"},
+        },
+        "INVALID_INPUT",
+    ),
+    (
+        "hmac_compute",
+        {"value": {"data": "abc", "encoding": "utf-8"}, "key": {"data": "", "encoding": "hex"}},
+        "INVALID_INPUT",
+    ),
+    (
+        "hmac_verify",
+        {
+            "value": {"data": "abc", "encoding": "utf-8"},
+            "key": {"data": "private-key-marker", "encoding": "utf-8"},
+            "signature": "private-codec-marker",
+        },
+        "INVALID_INPUT",
+    ),
     (
         "parse_curl",
         {"text": "curl https://example.test/ --unknown private-request-marker"},
@@ -157,10 +206,33 @@ async def smoke(*, verbose=True):
                     assert "private-validation-marker" not in result.content[0].text
                     assert "private-regex-marker" not in result.content[0].text
                     assert "private-request-marker" not in result.content[0].text
+                    assert "private-key-marker" not in result.content[0].text
+                    assert "private-codec-marker" not in result.content[0].text
                 no_match = await client.call_tool(
                     "regex_match", {"request": {"pattern": "z", "text": "a"}}
                 )
                 assert not no_match.isError and no_match.structuredContent["matched"] is False
+                private_hmac = await client.call_tool(
+                    "hmac_compute",
+                    {
+                        "request": {
+                            "value": {"data": "private-codec-marker", "encoding": "utf-8"},
+                            "key": {"data": "private-key-marker", "encoding": "utf-8"},
+                        }
+                    },
+                )
+                assert not private_hmac.isError
+                assert "private-key-marker" not in private_hmac.model_dump_json()
+                mismatch = await client.call_tool(
+                    "hmac_verify",
+                    {
+                        "request": {
+                            **SAMPLES["hmac_verify"],
+                            "signature": "00" * 32,
+                        }
+                    },
+                )
+                assert not mismatch.isError and mismatch.structuredContent["verified"] is False
                 assert tools["time_now"].annotations.idempotentHint is False
                 await client.send_ping()
         stderr.seek(0)
@@ -168,6 +240,8 @@ async def smoke(*, verbose=True):
         assert "private-validation-marker" not in diagnostics
         assert "private-regex-marker" not in diagnostics
         assert "private-request-marker" not in diagnostics
+        assert "private-key-marker" not in diagnostics
+        assert "private-codec-marker" not in diagnostics
         assert "AuthlibDeprecationWarning" not in diagnostics
         summary = {
             "discovered": len(SAMPLES),

@@ -65,6 +65,8 @@ def http_server(tmp_path_factory):
     assert "private-validation-marker" not in log_path.read_text()
     assert "private-regex-marker" not in log_path.read_text()
     assert "private-request-marker" not in log_path.read_text()
+    assert "private-key-marker" not in log_path.read_text()
+    assert "private-codec-marker" not in log_path.read_text()
 
 
 def test_independent_http_client_discovers_and_calls_all_tools(http_server):

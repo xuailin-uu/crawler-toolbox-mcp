@@ -1,3 +1,13 @@
+from backend.src.schemas.codecs import (
+    CodecResult,
+    DecodeInput,
+    DigestInput,
+    DigestResult,
+    EncodeInput,
+    HmacInput,
+    HmacVerifyInput,
+    VerifyResult,
+)
 from backend.src.schemas.formatting import (
     CookiesInput,
     FormatResult,
@@ -26,6 +36,11 @@ from backend.src.schemas.temporal import (
 )
 
 INPUT_MODELS = {
+    "codec_encode": EncodeInput,
+    "codec_decode": DecodeInput,
+    "hash_digest": DigestInput,
+    "hmac_compute": HmacInput,
+    "hmac_verify": HmacVerifyInput,
     "parse_curl": ParseRequestInput,
     "parse_requests": ParseRequestInput,
     "convert_request": ConvertRequestInput,
@@ -50,6 +65,11 @@ INPUT_MODELS = {
 OUTPUT_MODELS = {name: FormatResult for name in INPUT_MODELS if name.startswith("format_")}
 OUTPUT_MODELS.update(
     {
+        "codec_encode": CodecResult,
+        "codec_decode": CodecResult,
+        "hash_digest": DigestResult,
+        "hmac_compute": DigestResult,
+        "hmac_verify": VerifyResult,
         "parse_curl": RequestResult,
         "parse_requests": RequestResult,
         "convert_request": RequestResult,

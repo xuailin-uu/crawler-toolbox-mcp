@@ -1,5 +1,5 @@
 from backend.src.core.errors import ToolboxError
-from backend.src.services import regular, temporal
+from backend.src.services import codecs, digests, regular, temporal
 from backend.src.services.curl_request import parse_curl
 from backend.src.services.formatting import format_offline
 from backend.src.services.python_request import parse_requests
@@ -7,6 +7,11 @@ from backend.src.services.request_conversion import convert_request
 from backend.src.utils.bounds import check_request, utf8_size
 
 SERVICES = {
+    "codec_encode": codecs.codec_encode,
+    "codec_decode": codecs.codec_decode,
+    "hash_digest": digests.hash_digest,
+    "hmac_compute": digests.hmac_compute,
+    "hmac_verify": digests.hmac_verify,
     "parse_curl": parse_curl,
     "parse_requests": parse_requests,
     "convert_request": convert_request,

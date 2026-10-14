@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_official_client_discovery_schema_success_errors():
     result = asyncio.run(smoke(verbose=False))
-    assert result["discovered"] == result["successful_calls"] == len(SAMPLES) == 19
-    assert result["expected_errors"] == len(FAILURES) == 22
+    assert result["discovered"] == result["successful_calls"] == len(SAMPLES) == 24
+    assert result["expected_errors"] == len(FAILURES) == 28
 
 
 def test_stdout_contains_only_protocol_json():

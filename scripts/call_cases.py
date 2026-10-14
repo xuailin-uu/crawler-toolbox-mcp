@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 
+from scripts.codec_cases import codec_cases
 from scripts.formatting_cases import formatting_cases
 from scripts.mcp_smoke import FAILURES, SAMPLES
 from scripts.regex_cases import regex_cases
@@ -20,6 +21,14 @@ class Case:
 
     @property
     def group(self):
+        if self.tool in (
+            "codec_encode",
+            "codec_decode",
+            "hash_digest",
+            "hmac_compute",
+            "hmac_verify",
+        ):
+            return "codecs"
         if self.tool in ("parse_curl", "parse_requests", "convert_request"):
             return "requests"
         if self.tool.startswith("format_"):
@@ -57,4 +66,5 @@ def build_cases():
     cases.extend(formatting_cases(Case))
     cases.extend(time_cases(Case))
     cases.extend(regex_cases(Case))
+    cases.extend(codec_cases(Case))
     return cases

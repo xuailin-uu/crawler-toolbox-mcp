@@ -11,6 +11,13 @@ from backend.src.core.execution import FormattingRunner
 from backend.src.schemas.registry import INPUT_MODELS, OUTPUT_MODELS
 
 DESCRIPTIONS = {
+    "codec_encode": "离线字节编码为 Base64/Base64URL/Hex/URL；显式输入编码、padding 和 URL 语义。",
+    "codec_decode": (
+        "严格单次解码 Base64/Base64URL/Hex/URL；显式输出字符编码或字节表示，无有损回退。"
+    ),
+    "hash_digest": "离线摘要；标准 SHA-2/SHA-3、SM3，旧摘要须启用兼容选项；不可解密。",
+    "hmac_compute": "离线 HMAC 计算；显式字节与非空密钥，不回显密钥，输出 Hex/Base64/Base64URL。",
+    "hmac_verify": "严格解析认证值并恒定时间校验 HMAC；不匹配返回 verified=false，非法输入为错误。",
     "parse_curl": "离线解析限定 POSIX cURL；保留重复字段、body 与文件引用，不执行或读文件。",
     "parse_requests": "静态解析限定 Requests 调用及字面量变量；拒绝动态表达式和未支持参数。",
     "convert_request": "离线 cURL/Requests 转换；返回结构与告警，拒绝重复头或文件引用转 Requests。",
