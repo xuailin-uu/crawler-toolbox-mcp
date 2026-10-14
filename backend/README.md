@@ -26,3 +26,8 @@ HTTP 配置及监听/鉴权边界见 [接入说明](../docs/deployment/http接�
 
 编码/摘要/HMAC 同样经过 Worker：codec_encode、codec_decode、hash_digest、hmac_compute、hmac_verify。
 字节语义、算法与限制见 [工具契约](../docs/api/编码摘要与HMAC工具.md)。无新增依赖或密钥存储。
+
+加解密阶段新增 generate_key、fernet_encrypt、fernet_decrypt、aes_gcm_encrypt、aes_gcm_decrypt。
+cryptography 50.0.2 已声明为直接依赖；原始密钥不存储，仅保留本实例 AES 指纹/nonce 计数。
+AES 加密密钥须在同一运行实例生成，重启后须换新密钥；旧密钥可以解密。
+参数、TTL、AAD 与限制见 [加解密契约](../docs/api/加解密与密钥工具.md)。

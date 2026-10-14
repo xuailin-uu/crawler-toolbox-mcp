@@ -12,12 +12,12 @@ stdio 保留为显式 `--stdio` 模式，已有 stdio 客户端需要同步参�
 # 终端一：本地服务监听，手动 Ctrl+C 结束
 .venv/bin/python main.py
 
-# 终端二：批量客户端，自动初始化、发现工具、执行387个用例并汇总
+# 终端二：批量客户端，自动初始化、发现工具、执行428个用例并汇总
 .venv/bin/python scripts/test_call.py
 ```
 
 地址：`http://127.0.0.1:8081/streamable`。脚本只连接既有接口，不启动服务、不关闭手动启动的服务。
-客户端覆盖全部 24 个工具，170 个成功样本和217个预期错误；每项输出 PASS/FAIL，失败后继续。
+客户端覆盖全部 29 个工具，177 个成功样本和251个预期错误；每项输出 PASS/FAIL，失败后继续。
 成功时检查输入/输出 schema、content 与 structuredContent 一致性和关键结果；
 失败时校验 MCP isError 与错误分类，不回显 SDK 内部异常输入。
 最终失败为0时退出码0，存在失败、连接失败或批量超时时退出码1，筛选无用例时为2。
@@ -41,9 +41,12 @@ stdio 保留为显式 `--stdio` 模式，已有 stdio 客户端需要同步参�
 
 格式化、时间、正则用例位于 `scripts/formatting_cases.py`、`time_cases.py`、`regex_cases.py`；
 编码、摘要和 HMAC 用例位于 `scripts/codec_cases.py`，可用 `--group codecs` 筛选。
+加解密/密钥用例位于 `scripts/crypto_cases.py`，可用 `--group crypto` 筛选。
+AES 成功样本先调用 generate_key 获取本实例密钥；生成密钥预览脱敏。
 公共参数/基础样本由 `scripts/call_cases.py` 组合，可按 Case 的 request/error/expected/contains 增加样本。
 工具契约见 [格式化](../api/格式化工具.md)、[时间与正则](../api/时间与正则工具.md)
 与 [编码摘要和 HMAC](../api/编码摘要与HMAC工具.md)。
+加解密参数见 [加解密与密钥](../api/加解密与密钥工具.md)。
 服务缺少新工具时该工具的用例会失败并提示确认服务版本；客户端不自动重启服务。
 这是 MCP HTTP 协议接口：初始化后通过 JSON-RPC `tools/list`、`tools/call` 使用工具。
 普通 GET 页面、REST 风格请求或仅发送 `{text: ...}` 均不等价于 MCP 调用。
@@ -51,6 +54,8 @@ FastMCP Client 根据 HTTP URL 选择传输并处理 JSON/SSE 响应。
 
 HTTP 采用显式 `stateless_http=True`：每个请求使用临时协议会话，不保留跨请求的 Session ID。
 不支持跨请求的服务器推送、订阅、会话恢复或依赖持久会话的取消通知；业务工具不依赖会话。
+AES nonce 账本保留在同一服务进程中，协议会话无状态不代表密钥使用账本无状态。
+多实例须固定到密钥生成实例，重启后新密钥才可加密；旧密钥解密不依赖账本。
 客户端超时只结束客户端等待，计算仍受 Worker wall-clock/CPU/内存上限约束；不能宣称 stateless
 HTTP 客户端取消与 stdio MCP 取消通知拥有相同语义。当前工具均为短时离线操作。
 
@@ -77,7 +82,7 @@ HTTPS、鉴权、可信代理、公网/LAN 暴露及生产部署未实施。公�
 HTTP 上限复用 MCP Python SDK 1.30.0 的 RequestBodyLimitMiddleware；未增加独立 HTTP API 框架或升级依赖。
 
 独立 HTTP 验收使用 SDK 1.30.0 的 `streamable_http_client` 与 `ClientSession`，启动隔离端口的真实服务，
-发现 24 工具、校验输出 schema、调用成功/预期错误、验证 stateless 会话、Origin/Host 和固定/流式请求体边界，
+发现 29 工具、校验输出 schema、调用成功/预期错误、验证 stateless 会话、Origin/Host 和固定/流式请求体边界，
 并验证 debug 下的敏感样本未进入服务日志。测试服务退出后核对 PID/端口释放。
 批量客户端另通过独立临时端口的真实 HTTP 服务验证；既有8081共享服务未自动重启。
 自动化记录见功能计划。
