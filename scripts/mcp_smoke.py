@@ -31,7 +31,7 @@ SAMPLES = {
         "text": "requests.get('https://example.test/', params=[('a', '1'), ('a', '2')])"
     },
     "convert_request": {
-        "text": "curl https://example.test/ --data-raw '中文'",
+        "text": "curl -L --compressed https://example.test/ ^\n--data-raw '中文'",
         "source": "curl",
         "target": "requests",
     },

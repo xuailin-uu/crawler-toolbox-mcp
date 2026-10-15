@@ -7,6 +7,7 @@ from scripts.crypto_cases import crypto_cases
 from scripts.formatting_cases import formatting_cases
 from scripts.mcp_smoke import FAILURES, SAMPLES
 from scripts.regex_cases import regex_cases
+from scripts.request_cases import request_cases
 from scripts.time_cases import time_cases
 
 
@@ -77,4 +78,5 @@ def build_cases():
     cases.extend(regex_cases(Case))
     cases.extend(codec_cases(Case))
     cases.extend(crypto_cases(Case))
+    cases.extend(request_cases(Case))
     return cases

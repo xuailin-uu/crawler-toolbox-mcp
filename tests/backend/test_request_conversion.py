@@ -7,6 +7,8 @@ from backend.src.services.processing import process_offline
 
 
 def call(name, limits=None, **kwargs):
+    if name in ("parse_curl", "convert_request"):
+        kwargs.setdefault("mode", "strict")
     return process_offline(name, INPUT_MODELS[name](**kwargs), limits or Limits())
 
 

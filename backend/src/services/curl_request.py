@@ -64,6 +64,16 @@ def validate_shell(text):
 
 
 def parse_curl(request, limits):
+    if request.mode == "compatible":
+        from backend.src.services.curl_compat import parse_compatible_curl
+
+        return parse_compatible_curl(request, limits)
+    if request.dialect != "auto" or request.decode_html_entities:
+        reject("strict 模式不接受方言适配或 HTML 实体解码。")
+    return parse_strict_curl(request, limits)
+
+
+def parse_strict_curl(request, limits):
     text = request.text
     # Conservative: expansions are rejected even inside quotes; no environment resolution.
     if any(c in text for c in ("$", "`", "\x00")):
@@ -79,6 +89,10 @@ def parse_curl(request, limits):
         raise ToolboxError("INVALID_INPUT", "cURL 引号语法无效。") from None
     if len(tokens) > limits.max_nodes:
         raise ToolboxError("NODE_LIMIT", "cURL token 数量超过上限。")
+    return parse_curl_tokens(text, tokens, limits)
+
+
+def parse_curl_tokens(text, tokens, limits):
     if not tokens or tokens.pop(0) != "curl":
         reject("仅支持以 curl 开始的 POSIX 单条命令。")
     spec = RequestSpec(source="curl", original=text, method="GET", url="")

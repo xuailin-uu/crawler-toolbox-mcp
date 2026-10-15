@@ -35,7 +35,12 @@ from backend.src.schemas.regular import (
     TemplatesInput,
     TemplatesResult,
 )
-from backend.src.schemas.requests import ConvertRequestInput, ParseRequestInput, RequestResult
+from backend.src.schemas.requests import (
+    ConvertRequestInput,
+    CurlInput,
+    ParseRequestInput,
+    RequestResult,
+)
 from backend.src.schemas.temporal import (
     DateTimestampInput,
     DifferenceInput,
@@ -57,7 +62,7 @@ INPUT_MODELS = {
     "hash_digest": DigestInput,
     "hmac_compute": HmacInput,
     "hmac_verify": HmacVerifyInput,
-    "parse_curl": ParseRequestInput,
+    "parse_curl": CurlInput,
     "parse_requests": ParseRequestInput,
     "convert_request": ConvertRequestInput,
     "format_json": JsonInput,

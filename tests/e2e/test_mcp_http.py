@@ -81,6 +81,7 @@ def test_independent_http_client_discovers_and_calls_all_tools(http_server):
                 assert listed.nextCursor is None
                 tools = {tool.name: tool for tool in listed.tools}
                 assert set(tools) == set(SAMPLES)
+                assert "compatible" in json.dumps(tools["convert_request"].inputSchema)
                 assert tools["time_now"].annotations.idempotentHint is False
                 assert get_session_id() is None  # Explicit stateless HTTP; no retained session IDs.
                 for name, sample in SAMPLES.items():
@@ -102,6 +103,44 @@ def test_independent_http_client_discovers_and_calls_all_tools(http_server):
                 generated_keys = await exercise_crypto(client.call_tool, tools)
                 await client.send_ping()
         assert all(key not in http_server[1].read_text() for key in generated_keys)
+
+    asyncio.run(exercise())
+
+
+def test_curl_compatibility_over_http_preserves_fields_and_strict_errors(http_server):
+    async def exercise():
+        async with streamable_http_client(http_server[0]) as (read, write, _):
+            async with ClientSession(read, write) as client:
+                await client.initialize()
+                text = (
+                    "curl -L -X POST 'https://example.test/?x=%2f&x=a+b' ^\n"
+                    "-H 'Content-Type: application/json' ^\n-d '{\"logisticsType\":[\"0\"],}'"
+                )
+                payload = {"request": {"text": text, "source": "curl", "target": "requests"}}
+                result = await client.call_tool("convert_request", payload)
+                assert not result.isError
+                assert result.structuredContent["spec"]["original"] == text
+                assert result.structuredContent["filtered_options"] == ["--location"]
+                back = await client.call_tool(
+                    "convert_request",
+                    {
+                        "request": {
+                            "text": result.structuredContent["text"],
+                            "source": "requests",
+                            "target": "curl",
+                        }
+                    },
+                )
+                assert not back.isError
+                for field in ("method", "url", "headers", "query"):
+                    assert (
+                        result.structuredContent["spec"][field]
+                        == back.structuredContent["spec"][field]
+                    )
+                strict = await client.call_tool(
+                    "convert_request", {"request": {**payload["request"], "mode": "strict"}}
+                )
+                assert strict.isError and "UNSUPPORTED_INPUT" in strict.content[0].text
 
     asyncio.run(exercise())
 

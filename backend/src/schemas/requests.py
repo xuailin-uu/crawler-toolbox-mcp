@@ -12,7 +12,17 @@ class ParseRequestInput(BaseModel):
     text: str
 
 
-class ConvertRequestInput(ParseRequestInput):
+class CurlInput(ParseRequestInput):
+    mode: Literal["compatible", "strict"] = Field(
+        default="compatible", description="兼容模式过滤附属选项并告警；strict 保留原有拒绝边界。"
+    )
+    dialect: Literal["auto", "posix", "cmd", "powershell"] = "auto"
+    decode_html_entities: bool = Field(
+        default=False, description="显式单次 HTML 实体解码，会改变原文。"
+    )
+
+
+class ConvertRequestInput(CurlInput):
     source: Literal["curl", "requests"]
     target: Literal["curl", "requests"]
 
@@ -45,3 +55,7 @@ class RequestResult(BaseModel):
     target: Literal["curl", "requests"] | None = None
     text: str | None = None
     warnings: list[WarningItem] = Field(default_factory=list)
+    mode: Literal["strict", "compatible"] = "strict"
+    filtered_options: list[str] = Field(
+        default_factory=list, description="被过滤的选项名，不回显参数值。"
+    )
