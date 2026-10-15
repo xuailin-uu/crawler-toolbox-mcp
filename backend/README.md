@@ -22,7 +22,8 @@
 HTTP 配置及监听/鉴权边界见 [接入说明](../docs/deployment/http接入.md)。
 
 请求转换工具已接入同一 Worker：parse_curl、parse_requests、convert_request。
-参数白名单和拒绝条件见 [请求转换契约](../docs/api/请求转换工具.md)。
+默认 cURL 兼容模式过滤附属选项并返回清单/告警，可选 strict 保留原有拒绝边界。
+支持范围和拒绝条件见 [请求转换契约](../docs/api/请求转换工具.md)。
 
 编码/摘要/HMAC 同样经过 Worker：codec_encode、codec_decode、hash_digest、hmac_compute、hmac_verify。
 字节语义、算法与限制见 [工具契约](../docs/api/编码摘要与HMAC工具.md)。无新增依赖或密钥存储。
