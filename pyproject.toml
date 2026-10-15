@@ -39,5 +39,6 @@ dev = [
     "jsonschema>=4.26,<5",
     "mcp>=1.30,<2",
     "pytest>=8,<9",
+    "requests>=2.32,<3",
     "ruff>=0.14,<0.15",
 ]
