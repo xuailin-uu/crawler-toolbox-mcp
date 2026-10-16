@@ -1,112 +1,127 @@
 # Crawler Toolbox MCP
 
-Python 离线爬虫开发工具箱，使用 FastMCP 提供 Streamable HTTP 和 stdio MCP 接入。当前提供 8 个格式化工具：
-JSON、Python dict、Header、Cookie/Set-Cookie、URL query 展示、文本、JavaScript、HTML。
+Python 爬虫开发工具箱，通过 **MCP 协议**提供 29 个离线工具，支持本机 HTTP 和 stdio 接入。
+只处理传入数据，不发送业务请求、不执行输入代码、不读取输入引用的文件。
 
-文本操作只处理调用者提供的数据，不发送请求、不抓取网站、不执行输入代码、不读取文本引用的本地文件。
-时间工具按显式参数处理日期与单位，当前时间读取本机时钟，时区规则使用部署环境的 IANA 数据。
-输出保留在调用结果中，不缓存输入或结果；应用日志只记录操作名、请求标识、状态和耗时。
-AES nonce 使用进程内有界指纹/计数账本，不保存原始密钥。
-另提供 5 个时间工具（当前时间、时间戳/日期互转、时区转换、时间差）与 3 个正则工具
-（10 种常见表达式模板、匹配提取、字面量替换），以及 3 个请求转换工具
-（cURL 解析、Requests 静态解析、双向转换），以及 5 个编码/摘要/HMAC 工具、
-5 个加解密/密钥工具（Fernet、AES-GCM、随机密钥生成），合计 29 个工具。
+| 分类 | 能力 |
+| --- | --- |
+| 格式化，8 个 | JSON、Python dict、Header、Cookie、URL、文本、JavaScript、HTML |
+| 时间，5 个 | 当前时间、时间戳/日期互转、时区转换、时间差 |
+| 正则，3 个 | 常见模板、匹配提取、字面量替换 |
+| 请求转换，3 个 | cURL 解析、Requests 静态解析、双向转换 |
+| 编码/摘要/HMAC，5 个 | 编码、解码、摘要计算、HMAC 计算与校验 |
+| 加解密/密钥，5 个 | 随机密钥生成、Fernet 和 AES-GCM 加解密 |
 
-## 启动与测试
+## 1. 安装与启动
 
-当前运行基线为 Linux/WSL、Python 3.12，包管理采用 uv 和 `uv.lock`。
-在项目根目录依次执行：
-
-```bash
-# 写入本地虚拟环境；首次安装会从依赖源下载锁定的软件包
-uv sync --locked
-
-# 启动独立 MCP 客户端：自动启动服务、发现工具、成功/失败调用并关闭服务
-.venv/bin/python scripts/mcp_smoke.py
-
-# 本地离线测试
-.venv/bin/python -m pytest tests/backend -q
-.venv/bin/python -m pytest tests -q
-
-# 格式与静态检查
-.venv/bin/ruff check backend tests scripts main.py
-.venv/bin/ruff format --check backend tests scripts main.py
-
-# 构建本地发布产物，不发布到外部平台
-uv build
-```
-
-默认入口按当前需求启动本机 HTTP MCP，地址为 `http://127.0.0.1:8081/streamable`。
-使用两个终端，按顺序执行：
+使用 Linux/WSL、Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。推荐 Python 3.12，元数据要求 ≥ 3.12；尚未验证原生 Windows。无需数据库、前端或 Docker。
 
 ```bash
-# 终端一：启动本地服务，保持运行（只监听 127.0.0.1）
+mkdir -p ~/apps
+git clone --branch develop https://github.com/xuailin-uu/crawler-toolbox-mcp.git ~/apps/crawler-toolbox-mcp
+cd ~/apps/crawler-toolbox-mcp
+uv python install 3.12
+uv sync --locked --python 3.12 --no-dev
 .venv/bin/python main.py
-
-# 终端二：连接已启动的 HTTP 接口，执行438个成功/失败/边界用例；不启动或关闭服务
-.venv/bin/python scripts/test_call.py
 ```
 
-`scripts/test_call.py` 输出逐项 PASS/FAIL 与汇总，校验 schema、预期错误和关键结果；失败后继续，
-存在失败时退出码为 1。默认测试全部 29 个工具；`--group regex` 可只测试正则，
-`--tool time_difference` 可只测试一个工具，`--show-results` 显示公开样本结果预览，
-`--list` 仅列出用例，`--url` 可指定其他本机测试端口。
-`--group requests` 可筛选请求转换，`--group codecs` 可筛选编码/摘要/HMAC。
-`--group crypto` 可筛选加解密/密钥；AES 成功样本先生成本实例密钥，密钥预览脱敏。
-领域用例分存于 `scripts/*_cases.py`，限额样本以服务默认配置为基准。
-HTTP 地址是 MCP 协议入口，客户端完成初始化、tools/list 和 tools/call；不是普通 REST `/format_json` 路由。
-当前为本机 HTTP 开发配置，不启用 TLS 或鉴权；Host/Origin 受限、请求体与连接并发有限额。
-详细边界见 [HTTP 接入](docs/deployment/http接入.md)。
+在项目根目录执行命令，无需激活虚拟环境。HTTP 地址为 **`http://127.0.0.1:8081/streamable`**；按 `Ctrl+C` 停止服务。
 
-stdio 使用 `.venv/bin/python main.py --stdio`，或 `.venv/bin/crawler-toolbox-mcp --stdio`。
-stdio 标准输出仅用于 MCP 协议，日志与依赖诊断写标准错误；原有桌面客户端需添加 `--stdio`。
+```bash
+# 更换端口，客户端地址也要同步修改
+.venv/bin/python main.py --port 8082
+# stdio：通常交给 MCP 客户端启动，不监听 HTTP 端口
+.venv/bin/python main.py --stdio
+```
 
-## MCP 客户端配置示例
+HTTP 固定监听本机，无 HTTPS 或鉴权，Host/Origin 也限于本机地址，不能直接改用服务器 IP 对外访问。
+常驻运行时，进程管理器的工作目录设为项目根目录，启动命令使用绝对路径，日志收集 stderr。
 
-HTTP 客户端配置示例：
+## 2. 配置 MCP 客户端
+
+常见 HTTP 配置如下，需先启动服务；客户端选择 **Streamable HTTP**，具体设置入口以客户端为准。
 
 ```json
 {"mcpServers":{"crawler-toolbox":{"url":"http://127.0.0.1:8081/streamable"}}}
 ```
 
-stdio 使用本项目绝对路径；其他目录安装时同步调整两条路径：
+stdio 配置由客户端管理服务生命周期；将下面两个绝对路径替换为自己的安装位置。
 
 ```json
 {
   "mcpServers": {
     "crawler-toolbox": {
-      "command": "/home/projects/crawler-toolbox-mcp/.venv/bin/python",
-      "args": ["/home/projects/crawler-toolbox-mcp/main.py", "--stdio"]
+      "command": "/home/your-user/apps/crawler-toolbox-mcp/.venv/bin/python",
+      "args": ["/home/your-user/apps/crawler-toolbox-mcp/main.py", "--stdio"]
     }
   }
 }
 ```
 
-工具参数统一使用 `{"request": {...}}`；JSON 工具调用示例：
+Windows 客户端需支持 WSL 启动方式。stdio 的输入输出仅用于 MCP 协议。
 
-```json
-{"name":"format_json","arguments":{"request":{"text":"{\"中文\":1}","indent":2}}}
+## 3. 用 Python 调用接口
+
+这是 MCP 接口，**没有 `/convert_request` 等 REST 路由**。客户端库会处理初始化、工具发现及 JSON/SSE 响应。
+将下例保存为根目录的 `client_example.py`，保持 HTTP 服务运行，在另一终端执行 `.venv/bin/python client_example.py`。
+
+```python
+import asyncio
+from fastmcp import Client
+
+async def main():
+    async with Client("http://127.0.0.1:8081/streamable") as client:
+        tools = await client.list_tools()
+        print("工具数量：", len(tools))
+        result = await client.call_tool_mcp("convert_request", {"request": {
+            "source": "curl", "target": "requests",
+            "text": "curl -L -X POST 'https://example.test/api' "
+                    "-H 'Content-Type: application/json' --data-raw '{\"id\":1}'",
+        }})
+        if result.isError:
+            print("调用失败：", result.content[0].text)
+            return
+        data = result.structuredContent
+        print(data["text"])
+        print("过滤选项：", data["filtered_options"])
+        print("告警：", data["warnings"])
+
+asyncio.run(main())
 ```
 
-## 实现范围与文档
+所有业务参数都必须放在 `{"request": {...}}` 中。反向转换将 source/target 改为 `requests`/`curl`，text 传入 Requests 代码。示例域名仅作文本，不会被访问。
 
-- [文档索引](docs/README.md)：依据、当前计划与验收记录。
-- [工具契约](docs/api/格式化工具.md)：参数、结果、错误与格式支持边界。
-- [时间与正则契约](docs/api/时间与正则工具.md)：时间单位/时区/纳秒余数、模板和自定义表达式样本。
-- [请求转换契约](docs/api/请求转换工具.md)：支持参数、结构、错误与有损边界。
-- [编码摘要与 HMAC 契约](docs/api/编码摘要与HMAC工具.md)：显式字节编码、算法白名单、恒定时间校验。
-- [加解密与密钥契约](docs/api/加解密与密钥工具.md)：Fernet TTL、AES-GCM/AAD、nonce 与密钥使用边界。
-- [架构](docs/architecture/离线格式化架构.md)：职责、依赖依据和资源隔离。
-- [后端启动](backend/README.md)、[资源配置](backend/config/README.md)。
+| 返回字段 | 含义 |
+| --- | --- |
+| `isError` | true 表示工具失败，错误说明在 content 文本块中 |
+| `structuredContent` | 成功的业务结果；转换/格式化取 text，其他工具按 schema 取 data、digest、verified 等 |
+| `warnings` / `filtered_options` | 转换结果中的告警与被过滤选项；使用生成代码前检查 |
 
-JSON 重复键、dict 相同或等价键明确拒绝；Header/Cookie/query 重复项按有序列表返回。
-URL 保持原始文本，不重建签名 URL；query 必须指定加号语义。
-JavaScript 仅排版、不验证语法；HTML 保守排版，不自动修复标签，空白变化附告警。
-时间工具显式选择单位，无偏移日期须指定时区；正则模板仅检查语法形状，自定义表达式有引擎超时与限额。
-请求转换默认兼容常见 cURL 抓包方言，过滤附属选项并返回清单/告警；可选 strict。
-未知或不能可靠还原的核心字段仍拒绝；字节编码、摘要、HMAC、Fernet、AES-GCM 已接入。
-AES 加密必须使用同一运行实例 generate_key 生成的密钥，服务重启后须生成新密钥；历史/外部密钥可解密。
-返回密钥会暴露给客户端及可能的模型上下文，须由调用者自行妥善保存。
+自行实现 HTTP 客户端时，按 `initialize` → `notifications/initialized` → `tools/list` / `tools/call` 调用 JSON-RPC，并处理 JSON/SSE 响应。建议直接使用上述 SDK。
 
-当前参考资料文件缺少前半部分，从正则段落末尾开始；本次依据现存的实施顺序、验收清单和
-`AGENTS.md` 落地上述格式化范围，未改写原始资料。实际依赖及检查记录见功能计划。
+## 4. 配置、限制与排错
+
+资源变量在启动时读取，不自动加载 `.env`。例如：
+
+```bash
+TOOLBOX_TIMEOUT_SECONDS=10 TOOLBOX_MAX_CONCURRENCY=4 .venv/bin/python main.py
+```
+
+默认输入 128 KiB、业务结果 1 MiB、Worker 超时 5 秒、计算并发 2；HTTP 请求体另限 1 MiB。完整环境变量与范围见 [资源配置](backend/config/README.md)。
+
+| 问题 | 处理 |
+| --- | --- |
+| 连接失败或工具仍旧 | 确认服务运行、端口/路径一致；更新代码或配置后重启自己的 HTTP 服务，或重连 stdio |
+| HTTP 403 / 421 / 413 | 分别检查 Origin、Host、协议请求体大小 |
+| INVALID_INPUT / UNSUPPORTED_INPUT | 按工具 schema 检查参数包装、类型与允许语法 |
+| BUSY / TIMEOUT / OUTPUT_LIMIT | 并发已满、计算超时、完整结果超限；不等于正常无匹配 |
+| AUTHENTICATION_FAILED | 认证解密失败，不返回明文，也不猜测具体失败因素 |
+| 运行生成代码缺少 requests | 执行 `uv sync --locked` 安装 dev 依赖组，再用项目解释器运行 |
+
+cURL 默认 compatible 模式过滤附属选项并告警，strict 可保留严格拒绝边界；常见抓包方言可适配，未知选项、多请求或无法还原的正文仍拒绝。参数值原样生成，不改为环境变量、不自动修复 JSON。自行执行生成代码会访问其目标接口，是独立操作。
+
+编码须显式指定；Base64 不是加密，摘要不能解密。AES-GCM 加密只接受同一实例 generate_key 生成的密钥，默认有效 24 小时、最多加密 1048576 次；重启后须换新密钥，旧密钥仍可解密。AAD 必须一致，原始密钥不要在别处复用来加密。
+
+服务不记录业务输入/输出，但返回内容可能包含 Cookie、Authorization、正文或密钥，调用方应妥善处理。
+部署仅依赖根目录入口、backend/、pyproject.toml 和 uv.lock；docs/、scripts/、tests/ 为本地资料，不作为新克隆仓库的运行前提。
+客户端示例基于 [FastMCP 2.14.7](https://github.com/PrefectHQ/fastmcp/blob/v2.14.7/docs/clients/tools.mdx)，实际依赖以 uv.lock 为准。
