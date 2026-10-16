@@ -15,3 +15,8 @@ wheels/
 .coverage
 logs/
 .env
+
+# Local documentation, utility scripts and tests (kept on disk, not synced with Git)
+/docs/
+/scripts/
+/tests/
